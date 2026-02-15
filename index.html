@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEX Volume Tracker — 크립토 자금 흐름 대시보드</title>
+  <meta name="description" content="크립토 시장 DEX 거래량, ETF 유출입, 체인별 볼륨을 실시간으로 추적하는 대시보드" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>" />
+</head>
+
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <h1 class="logo">
+          <span class="logo-icon">📊</span>
+          <span>DEX<span class="logo-accent">Flow</span></span>
+        </h1>
+        <span class="header-badge">LIVE</span>
+      </div>
+      <div class="header-right">
+        <span class="last-update" id="lastUpdate">업데이트: —</span>
+        <button class="refresh-btn" id="refreshBtn" title="새로고침">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="loading-spinner"></div>
+      <p>데이터 로딩 중...</p>
+    </div>
+
+    <!-- Market Overview Cards -->
+    <section class="section">
+      <h2 class="section-title">
+        <span class="section-icon">🌍</span> 시장 개요
+      </h2>
+      <div class="cards-grid" id="marketCards">
+        <div class="card glow-purple">
+          <div class="card-label">총 시가총액</div>
+          <div class="card-value" id="totalMarketCap">—</div>
+          <div class="card-sub" id="marketCapChange">—</div>
+        </div>
+        <div class="card glow-blue">
+          <div class="card-label">24h 거래량</div>
+          <div class="card-value" id="totalVolume">—</div>
+          <div class="card-sub">전체 시장</div>
+        </div>
+        <div class="card glow-yellow">
+          <div class="card-label">BTC 도미넌스</div>
+          <div class="card-value" id="btcDominance">—</div>
+          <div class="card-sub" id="ethDominance">ETH: —</div>
+        </div>
+        <div class="card glow-green">
+          <div class="card-label">DEX 24h 볼륨</div>
+          <div class="card-value" id="dexTotal24h">—</div>
+          <div class="card-sub" id="dexChange1d">—</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ETF Inflow/Outflow -->
+    <section class="section">
+      <h2 class="section-title">
+        <span class="section-icon">💰</span> ETF 유출입 추적
+      </h2>
+      <div class="two-col">
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>BTC & ETH ETF 일별 유출입</h3>
+            <div class="etf-badges">
+              <span class="badge badge-red" id="btcEtfWeekly">BTC 주간: —</span>
+              <span class="badge badge-orange" id="ethEtfWeekly">ETH 주간: —</span>
+            </div>
+          </div>
+          <div class="chart-container" style="height: 320px;">
+            <canvas id="etfChart"></canvas>
+          </div>
+        </div>
+        <div class="etf-summary-card">
+          <h3>ETF 유출입 요약</h3>
+          <div class="etf-summary-list" id="etfSummaryList">
+            <!-- Filled by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chain DEX Volume -->
+    <section class="section">
+      <h2 class="section-title">
+        <span class="section-icon">⛓️</span> 체인별 DEX 볼륨
+      </h2>
+      <div class="two-col">
+        <div class="chart-card">
+          <h3>24h DEX 볼륨 점유율</h3>
+          <div class="chart-container" style="height: 340px;">
+            <canvas id="chainDoughnut"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h3>체인별 24h 볼륨 비교</h3>
+          <div class="chart-container" style="height: 340px;">
+            <canvas id="chainBarChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <!-- Chain Detail Table -->
+      <div class="table-card">
+        <table class="data-table" id="chainTable">
+          <thead>
+            <tr>
+              <th>체인</th>
+              <th>24h 볼륨</th>
+              <th>30d 볼륨</th>
+              <th>24h 점유율</th>
+            </tr>
+          </thead>
+          <tbody id="chainTableBody">
+            <!-- Filled by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Volume History -->
+    <section class="section">
+      <h2 class="section-title">
+        <span class="section-icon">📈</span> DEX 볼륨 추이 (30일)
+      </h2>
+      <div class="chart-card full-width">
+        <div class="chart-header">
+          <h3>전체 DEX 일일 거래량</h3>
+          <div class="stats-row">
+            <span class="stat-item" id="vol7d">7일: —</span>
+            <span class="stat-item" id="vol30d">30일: —</span>
+            <span class="stat-item" id="volChange7d">7일 변화: —</span>
+          </div>
+        </div>
+        <div class="chart-container" style="height: 350px;">
+          <canvas id="volumeHistory"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Chain Fund Flows -->
+    <section class="section">
+      <h2 class="section-title">
+        <span class="section-icon">🔄</span> 체인별 자금 흐름 (14일)
+      </h2>
+      <div class="two-col">
+        <div class="chart-card">
+          <h3>일별 유입 / 유출</h3>
+          <div class="flow-chain-selector" id="flowChainSelector">
+            <!-- Filled by JS -->
+          </div>
+          <div class="chart-container" style="height: 340px;">
+            <canvas id="fundFlowChart"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h3>체인별 순유입 (Net Flow)</h3>
+          <div class="chart-container" style="height: 340px;">
+            <canvas id="netFlowChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <!-- Fund Flow Summary Table -->
+      <div class="table-card">
+        <table class="data-table" id="flowTable">
+          <thead>
+            <tr>
+              <th>체인</th>
+              <th>14일 총유입</th>
+              <th>14일 총유출</th>
+              <th>순유입</th>
+              <th>방향</th>
+            </tr>
+          </thead>
+          <tbody id="flowTableBody">
+            <!-- Filled by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>데이터 출처: <a href="https://defillama.com" target="_blank">DefiLlama</a> · <a href="https://coingecko.com"
+          target="_blank">CoinGecko</a></p>
+      <p class="footer-note">ETF 데이터는 최신 트렌드 기반 참고 데이터입니다</p>
+    </footer>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>
